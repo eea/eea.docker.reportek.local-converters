@@ -1,4 +1,4 @@
-FROM python:3.11-slim-bookworm AS builder
+FROM python:3.11-slim-trixie AS builder
 
 ENV LC_HOME=/opt/local_converters \
     VIRTUAL_ENV=/opt/local_converters/venv \
@@ -15,10 +15,12 @@ COPY src/requirements.txt /requirements.txt
 
 RUN python -m venv "$VIRTUAL_ENV" && \
     "$VIRTUAL_ENV/bin/python" -m pip install --upgrade pip setuptools wheel && \
-    "$VIRTUAL_ENV/bin/python" -m pip install -r /requirements.txt
+    "$VIRTUAL_ENV/bin/python" -m pip install -r /requirements.txt && \
+    # the packaging tools are not needed to run the converters
+    "$VIRTUAL_ENV/bin/python" -m pip uninstall -y pip setuptools wheel
 
 
-FROM python:3.11-slim-bookworm AS runtime
+FROM python:3.11-slim-trixie AS runtime
 
 ENV LC_HOME=/opt/local_converters \
     VIRTUAL_ENV=/opt/local_converters/venv \
@@ -30,6 +32,7 @@ ENV LC_HOME=/opt/local_converters \
     TIMEOUT=300
 
 RUN apt-get update && \
+    DEBIAN_FRONTEND=noninteractive apt-get upgrade -y && \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
     ca-certificates \
     default-jre-headless \
@@ -42,7 +45,11 @@ RUN apt-get update && \
     unzip \
     unar \
     xsltproc \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* && \
+    # the converters run from the venv: the packaging tools of the base
+    # python are not needed
+    python -m pip uninstall -y pip setuptools wheel && \
+    rm -f /usr/local/lib/python3.11/ensurepip/_bundled/*.whl
 
 COPY --from=builder "$VIRTUAL_ENV" "$VIRTUAL_ENV"
 COPY src/docker-setup.sh /docker-setup.sh
