@@ -1,0 +1,3 @@
+# Vulnerabilities accepted by the Trivy scan of the Jenkins build (fixable HIGH and CRITICAL ones fail it).
+# One ID per line (CVE-..., GHSA-...), each with a comment above it saying why it is accepted
+# (ex: not reachable, only a header package, waiting for the base image) and when it can be removed.
